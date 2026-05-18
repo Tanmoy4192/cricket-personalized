@@ -3,12 +3,14 @@
 
 drive:
   urls:
+    - https://youtu.be/nPBgrDjRCcg
     - https://youtu.be/5p82ZiV8x7g
     - https://youtu.be/oruAq_GSLZ4
     - https://youtu.be/Z2TMN715wmY
 
 cut:
   urls:
+    - https://youtu.be/KBjsnhn6O2M
     - https://youtu.be/woRWcqgxnkM
     - https://youtu.be/MHXfJBF9b50
     - https://youtu.be/LaeT_PTtdR4
@@ -23,6 +25,7 @@ cut:
 
 pull_hook:
   urls:
+    - https://youtu.be/NuhXrcjajaA
     - https://youtu.be/Ood03gSwnH4
     - https://youtu.be/B2OXTZlHyUw
     - https://youtu.be/CUMiqWWtCZY
@@ -69,6 +72,7 @@ glance:
 
 innovative:
   urls:
+    - https://youtu.be/iWSOLsz8zgQ
     - https://youtu.be/WFZerO-Se3I
     - https://youtu.be/xSPhnvWQRjE
     - https://youtu.be/yWZx0c45Yx8
