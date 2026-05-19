@@ -56,6 +56,12 @@ def main() -> None:
     ap.add_argument("--device", default=None, help="cuda or cpu (auto if omitted)")
     ap.add_argument("--exp", default="exp1", help="Run name under runs/")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument(
+        "--class-weights",
+        choices=["inverse", "sqrt-inverse", "uniform"],
+        default="inverse",
+        help="Use inverse-frequency, softened inverse-frequency, or equal class weights",
+    )
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -69,14 +75,24 @@ def main() -> None:
     num_classes = len(class_index)
 
     weights_data = json.loads((SPLITS / "class_weights.json").read_text(encoding="utf-8"))
-    weights = torch.tensor(
-        [weights_data["by_id"][str(i)] for i in range(num_classes)], dtype=torch.float32
-    ).to(device)
+    if args.class_weights == "uniform":
+        weights = torch.ones(num_classes, dtype=torch.float32, device=device)
+    elif args.class_weights == "sqrt-inverse":
+        weight_values = np.sqrt(
+            [weights_data["by_id"][str(i)] for i in range(num_classes)]
+        ).astype(np.float32)
+        weight_values = weight_values / weight_values.mean()
+        weights = torch.tensor(weight_values, dtype=torch.float32, device=device)
+    else:
+        weights = torch.tensor(
+            [weights_data["by_id"][str(i)] for i in range(num_classes)], dtype=torch.float32
+        ).to(device)
 
     train_ds = PoseDataset(SPLITS / "train.txt", POSES, augment=True)
     val_ds = PoseDataset(SPLITS / "val.txt", POSES, augment=False)
     test_ds = PoseDataset(SPLITS / "test.txt", POSES, augment=False)
     print(f"train={len(train_ds)}  val={len(val_ds)}  test={len(test_ds)}  classes={num_classes}")
+    print(f"class_weights = {args.class_weights}")
 
     train_loader = DataLoader(train_ds, batch_size=args.batch, shuffle=True, num_workers=0)
     val_loader = DataLoader(val_ds, batch_size=64, num_workers=0)
@@ -151,6 +167,7 @@ def main() -> None:
         "test_acc": test_acc,
         "best_val_acc": best_val,
         "epochs": args.epochs,
+        "class_weights": args.class_weights,
         "history": history,
         "confusion_matrix": cm.tolist(),
         "class_index": class_index,

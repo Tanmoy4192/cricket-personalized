@@ -32,14 +32,15 @@ except ImportError:
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CLIPS_DIR = PROJECT_ROOT / "data" / "clips"
+POSES_DIR = PROJECT_ROOT / "data" / "poses"
 TRASH = CLIPS_DIR / "_trash"
 
 CLASS_NAMES = ["drive", "cut", "pull_hook", "sweep", "defensive", "glance", "innovative", "other"]
 
-KEEP_KEYS = {ord("k"), ord(" "), ord("n")}
-TRASH_KEY = ord("x")
-UNDO = ord("z")
-QUIT = ord("Q")
+KEEP_KEYS = {ord("k"), ord("K"), ord(" "), ord("n"), ord("N")}
+TRASH_KEYS = {ord("x"), ord("X")}
+UNDO_KEYS = {ord("z"), ord("Z")}
+QUIT_KEYS = {ord("Q"), ord("q")}
 
 LEGEND = ["k/SPACE  keep    x  trash    z  undo    Q  quit"]
 
@@ -89,6 +90,20 @@ def move_to(src: Path, dst_dir: Path) -> Path:
     return dst
 
 
+def move_pose(src_clip: Path, dst_clip: Path | None = None) -> None:
+    """Move the matching pose file alongside a clip move."""
+    pose_src = POSES_DIR / src_clip.parent.name / f"{src_clip.stem}.npy"
+    if not pose_src.exists():
+        return
+    dst_clip = dst_clip or src_clip
+    pose_dst_dir = POSES_DIR / dst_clip.parent.name
+    pose_dst_dir.mkdir(parents=True, exist_ok=True)
+    pose_dst = pose_dst_dir / f"{dst_clip.stem}.npy"
+    if pose_dst.exists():
+        pose_dst = pose_dst_dir / f"{dst_clip.stem}_dup.npy"
+    shutil.move(str(pose_src), str(pose_dst))
+
+
 def review_class(cls: str, start: int) -> None:
     class_dir = CLIPS_DIR / cls
     clips = sorted(class_dir.glob("*.mp4"))
@@ -106,23 +121,25 @@ def review_class(cls: str, start: int) -> None:
             continue
         title = f"[{cls}] [{i+1}/{len(clips)}]  {clip.name}"
         k = play_until_key(clip, title)
-        if k == QUIT:
+        if k in QUIT_KEYS:
             print("Quit.")
             sys.exit(0)
-        if k == UNDO:
+        if k in UNDO_KEYS:
             if not history:
                 print("  nothing to undo")
                 continue
             moved_to, prev_i = history.pop()
             if moved_to.exists():
-                shutil.move(str(moved_to), str(clips[prev_i]))
-                print(f"  UNDO -> restored {clips[prev_i].name}")
+                move_pose(moved_to, clips[prev_i])
+                restored = shutil.move(str(moved_to), str(clips[prev_i]))
+                print(f"  UNDO -> restored {restored.name}")
             i = prev_i
             continue
-        if k == TRASH_KEY:
+        if k in TRASH_KEYS:
             moved = move_to(clip, TRASH)
+            move_pose(clip, moved)
             history.append((moved, i))
-            print(f"  [{i+1}] TRASH")
+            print(f"  [{i+1}] TRASH -> {moved}")
             i += 1
             continue
         if k in KEEP_KEYS:
