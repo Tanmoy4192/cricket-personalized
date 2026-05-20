@@ -73,7 +73,12 @@ if ($inPlace) {
 }
 if ($DryRun) { Write-Host "DRY-RUN:  no files will be moved or deleted" -ForegroundColor Yellow }
 Write-Host ""
-Write-Host "Keys:  [K]eep  [D]elete  [S]kip  [R]eplay  [O]pen folder  [Q]uit" -ForegroundColor Green
+Write-Host "Workflow:" -ForegroundColor Green
+Write-Host "   - Clip loops in ffplay until you decide."
+Write-Host "   - See the batsman clearly?      press  K   (keep)"
+Write-Host "   - Can't see batter / wrong shot? press  D   (delete -> Recycle Bin)"
+Write-Host "   - Not sure yet?                  press  S   (skip, leave it)"
+Write-Host "   - Other:                         R replay  |  O open folder  |  Q quit"
 Write-Host ""
 
 $kept = $deleted = $skipped = 0
@@ -107,13 +112,22 @@ function Open-Clip($path) {
     try {
         switch ($script:OpenMode) {
             "ffplay" {
-                # -autoexit closes the window when the clip ends.
-                # -loglevel quiet suppresses ffplay's noisy banner.
-                # -window_title shows the filename so you know which clip.
+                # -loop 0           = loop forever until we kill the window
+                # -loglevel quiet   = no banner spam
+                # -window_title     = show filename in the title bar
+                # -x / -y           = a comfortable preview size; small clips
+                #                     would otherwise pop up at native size.
+                # We intentionally do NOT use -autoexit so a 2 s clip keeps
+                # replaying until the reviewer hits K/D/S in the PS window.
                 $title = [System.IO.Path]::GetFileName($path)
                 return Start-Process -FilePath $script:FfplayExe `
-                    -ArgumentList @('-autoexit', '-loglevel', 'quiet',
-                                     '-window_title', "`"$title`"", "`"$path`"") `
+                    -ArgumentList @(
+                        '-loop', '0',
+                        '-loglevel', 'quiet',
+                        '-x', '640', '-y', '480',
+                        '-window_title', "`"$title`"",
+                        "`"$path`""
+                    ) `
                     -PassThru -ErrorAction Stop
             }
             "wmplayer" {
