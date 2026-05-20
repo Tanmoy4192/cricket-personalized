@@ -79,10 +79,56 @@ Write-Host ""
 $kept = $deleted = $skipped = 0
 $lastProc = $null
 
+# Decide ONCE up front how we'll open videos. Order of preference:
+#   1. ffplay.exe (ships with ffmpeg, auto-exits at end of clip)
+#   2. wmplayer.exe (Windows Media Player, always installed)
+#   3. shell association via "cmd /c start"  (uses default app)
+$script:OpenMode = $null
+$script:FfplayExe = $null
+
+if (Get-Command ffplay.exe -ErrorAction SilentlyContinue) {
+    $script:OpenMode = "ffplay"
+    $script:FfplayExe = (Get-Command ffplay.exe).Source
+} elseif (Test-Path "$env:LOCALAPPDATA\Microsoft\WinGet\Links\ffplay.exe") {
+    $script:OpenMode = "ffplay"
+    $script:FfplayExe = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\ffplay.exe"
+} elseif (Test-Path "$env:ProgramFiles\ffmpeg\bin\ffplay.exe") {
+    $script:OpenMode = "ffplay"
+    $script:FfplayExe = "$env:ProgramFiles\ffmpeg\bin\ffplay.exe"
+} elseif (Test-Path "$env:SystemRoot\System32\wmplayer.exe") {
+    $script:OpenMode = "wmplayer"
+} else {
+    $script:OpenMode = "shellopen"
+}
+Write-Host "Player:   $($script:OpenMode)$(if ($script:FfplayExe) { ' (' + $script:FfplayExe + ')' })" -ForegroundColor DarkGray
+
 function Open-Clip($path) {
-    # Start the default video player. Returns the Process so we can close it later.
+    # Returns the Process object so Close-Clip can stop it later.
     try {
-        return Start-Process -FilePath $path -PassThru -ErrorAction Stop
+        switch ($script:OpenMode) {
+            "ffplay" {
+                # -autoexit closes the window when the clip ends.
+                # -loglevel quiet suppresses ffplay's noisy banner.
+                # -window_title shows the filename so you know which clip.
+                $title = [System.IO.Path]::GetFileName($path)
+                return Start-Process -FilePath $script:FfplayExe `
+                    -ArgumentList @('-autoexit', '-loglevel', 'quiet',
+                                     '-window_title', "`"$title`"", "`"$path`"") `
+                    -PassThru -ErrorAction Stop
+            }
+            "wmplayer" {
+                return Start-Process -FilePath "$env:SystemRoot\System32\wmplayer.exe" `
+                    -ArgumentList "`"$path`"" -PassThru -ErrorAction Stop
+            }
+            default {
+                # Shell open via cmd's start - uses whatever default
+                # association the user has. Returns the cmd process,
+                # not the player itself, so Close-Clip is a no-op here.
+                return Start-Process -FilePath "cmd.exe" `
+                    -ArgumentList @('/c', 'start', '""', "`"$path`"") `
+                    -WindowStyle Hidden -PassThru -ErrorAction Stop
+            }
+        }
     } catch {
         Write-Host "  (could not launch player: $($_.Exception.Message))" -ForegroundColor Red
         return $null
@@ -92,6 +138,11 @@ function Close-Clip($proc) {
     if ($null -ne $proc -and -not $proc.HasExited) {
         try { $proc.CloseMainWindow() | Out-Null; Start-Sleep -Milliseconds 200 } catch {}
         try { if (-not $proc.HasExited) { $proc | Stop-Process -Force } } catch {}
+    }
+    # For shellopen mode we can't track the real player. Best-effort: kill
+    # any stray ffplay/wmplayer windows so they don't pile up.
+    if ($script:OpenMode -eq "ffplay") {
+        Get-Process ffplay -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     }
 }
 
