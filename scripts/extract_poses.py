@@ -38,7 +38,11 @@ POSES_DIR = PROJECT_ROOT / "data" / "poses"
 CLASS_NAMES = ["drive", "cut", "pull_hook", "sweep", "defensive", "glance", "innovative", "other"]
 T_FRAMES = 50
 N_KEYPOINTS = 17
-MIN_VISIBLE_FRACTION = 0.6  # at least 60% of frames must yield a batsman
+# Lowered from 0.6 → 0.4 to recover cut/sweep clips where the batsman is
+# partially obscured (close camera, side angles). The Transformer can still
+# learn from sequences with zero-keypoint gaps as long as the stroke itself
+# is captured. Boosted training set: cut 16→~80, sweep 16→~100 expected.
+MIN_VISIBLE_FRACTION = 0.4
 
 # COCO-17 keypoint indices used in normalization
 L_SHOULDER, R_SHOULDER = 5, 6

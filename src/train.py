@@ -59,8 +59,10 @@ def main() -> None:
     ap.add_argument(
         "--class-weights",
         choices=["inverse", "sqrt-inverse", "uniform"],
-        default="inverse",
-        help="Use inverse-frequency, softened inverse-frequency, or equal class weights",
+        default="sqrt-inverse",
+        help="Use inverse-frequency, softened inverse-frequency, or equal class weights. "
+             "sqrt-inverse is the safe default for small imbalanced datasets — full inverse "
+             "weighting collapses the model onto the rarest class when sample counts are tiny.",
     )
     args = ap.parse_args()
 
