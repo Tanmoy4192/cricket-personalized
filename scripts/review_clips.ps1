@@ -84,8 +84,41 @@ Write-Host ""
 $kept = $deleted = $skipped = 0
 $lastProc = $null
 
+# ---------------------------------------------------------------------
+# Win32 focus helpers so the PowerShell console keeps keyboard input
+# after we spawn the video window. Without this, ffplay/WMP steal focus
+# and K/D/S go to the video player (which ignores them) instead of our
+# Console.ReadKey loop.
+# ---------------------------------------------------------------------
+if (-not ("Native.FocusHelper" -as [type])) {
+    Add-Type -Name FocusHelper -Namespace Native -MemberDefinition @'
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        public static extern bool SetForegroundWindow(System.IntPtr hWnd);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        public static extern bool ShowWindowAsync(System.IntPtr hWnd, int nCmdShow);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        public static extern System.IntPtr GetConsoleWindow();
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        public static extern bool AllowSetForegroundWindow(int dwProcessId);
+'@
+}
+
+$script:PsHwnd = [Native.FocusHelper]::GetConsoleWindow()
+if ($script:PsHwnd -eq [System.IntPtr]::Zero) {
+    # Fallback if running inside Terminal/ISE that hides the console
+    $script:PsHwnd = (Get-Process -Id $PID).MainWindowHandle
+}
+
+function Focus-Ps {
+    if ($script:PsHwnd -ne [System.IntPtr]::Zero) {
+        # SW_RESTORE = 9 (unminimise + show)
+        [Native.FocusHelper]::ShowWindowAsync($script:PsHwnd, 9) | Out-Null
+        [Native.FocusHelper]::SetForegroundWindow($script:PsHwnd) | Out-Null
+    }
+}
+
 # Decide ONCE up front how we'll open videos. Order of preference:
-#   1. ffplay.exe (ships with ffmpeg, auto-exits at end of clip)
+#   1. ffplay.exe (ships with ffmpeg, loops the clip so we have time)
 #   2. wmplayer.exe (Windows Media Player, always installed)
 #   3. shell association via "cmd /c start"  (uses default app)
 $script:OpenMode = $null
@@ -167,6 +200,10 @@ for ($i = 0; $i -lt $clips.Count; $i++) {
 
     Close-Clip $lastProc
     $lastProc = Open-Clip $clip.FullName
+    # Give the video window ~250 ms to draw, then yank focus back to
+    # the PS console so the next keypress lands in ReadKey() below.
+    Start-Sleep -Milliseconds 250
+    Focus-Ps
 
     $decided = $false
     while (-not $decided) {
@@ -212,6 +249,8 @@ for ($i = 0; $i -lt $clips.Count; $i++) {
             'R' {
                 Close-Clip $lastProc
                 $lastProc = Open-Clip $clip.FullName
+                Start-Sleep -Milliseconds 250
+                Focus-Ps
                 Write-Host "  replaying..." -ForegroundColor DarkGray
             }
             'O' {
