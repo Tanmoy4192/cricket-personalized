@@ -35,7 +35,23 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CLIPS_DIR = PROJECT_ROOT / "data" / "clips"
 POSES_DIR = PROJECT_ROOT / "data" / "poses"
 
-CLASS_NAMES = ["drive", "cut", "pull_hook", "sweep", "defensive", "glance", "innovative", "other"]
+CLASS_NAMES = [
+    "Cover Drive",
+    "Defensive", 
+    "Down The Wicket",
+    "Flick",
+    "Hook",
+    "Late Cut",
+    "Lofted Legside",
+    "Lofted Offside",
+    "Pull",
+    "Reverse Sweep",
+    "Scoop",
+    "Square Cut",
+    "Straight Drive",
+    "Sweep",
+    "Upper Cut",
+]
 T_FRAMES = 50
 N_KEYPOINTS = 17
 # Lowered from 0.6 → 0.4 to recover cut/sweep clips where the batsman is
@@ -140,7 +156,14 @@ def extract_clip(clip_path: Path, model) -> np.ndarray | None:
 def process_class(cls: str, model, overwrite: bool) -> tuple[int, int]:
     src = CLIPS_DIR / cls
     dst = POSES_DIR / cls
-    clips = sorted(src.glob("*.mp4")) if src.exists() else []
+    clips = []
+    if src.exists():
+        # search recursively for common video file extensions (handles nested folders)
+        exts = ("*.mp4", "*.avi", "*.mov", "*.mkv")
+        files = []
+        for e in exts:
+            files.extend(list(src.rglob(e)))
+        clips = sorted(files)
     if not clips:
         return 0, 0
     dst.mkdir(parents=True, exist_ok=True)

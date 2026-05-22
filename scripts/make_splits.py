@@ -27,7 +27,23 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 POSES_DIR = PROJECT_ROOT / "data" / "poses"
 SPLITS_DIR = PROJECT_ROOT / "data" / "splits"
 
-CLASS_NAMES = ["drive", "cut", "pull_hook", "sweep", "defensive", "glance", "innovative", "other"]
+CLASS_NAMES = [
+    "Cover Drive",
+    "Defensive",
+    "Down The Wicket",
+    "Flick",
+    "Hook",
+    "Late Cut",
+    "Lofted Legside",
+    "Lofted Offside",
+    "Pull",
+    "Reverse Sweep",
+    "Scoop",
+    "Square Cut",
+    "Straight Drive",
+    "Sweep",
+    "Upper Cut",
+]
 
 
 def main() -> None:
