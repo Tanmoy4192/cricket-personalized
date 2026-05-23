@@ -147,7 +147,7 @@ def main() -> None:
         sys.exit("Pose extraction failed — couldn't reliably detect a batsman.")
 
     # forward
-    x = torch.from_numpy(seq.reshape(seq.shape[0], -1)).unsqueeze(0).to(device)
+    x = torch.from_numpy(seq.reshape(seq.shape[0], -1)).unsqueeze(0).to(device)  # (1, T, 57)
     with torch.no_grad():
         logits = model(x)
         probs = logits.softmax(-1).squeeze(0).cpu().numpy()

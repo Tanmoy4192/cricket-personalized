@@ -11,7 +11,7 @@ class PoseTransformer(nn.Module):
         self,
         num_classes: int,
         T: int = 50,
-        in_dim: int = 51,
+        in_dim: int = 57,  # 17 pose keypoints (51) + 2 bat features (6) = 57
         d_model: int = 64,
         nhead: int = 4,
         num_layers: int = 2,
