@@ -39,7 +39,7 @@ except ImportError:
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CKPT = PROJECT_ROOT / "runs" / "exp1" / "best.pt"
+DEFAULT_CKPT = PROJECT_ROOT / "runs" / "exp_bat" / "best.pt"
 DEFAULT_POSE_MODEL = "yolov8n-pose.pt"
 
 

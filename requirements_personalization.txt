@@ -1,0 +1,18 @@
+# Additional requirements for personalization system
+
+# Personalization system uses primarily:
+# - sqlite3 (built-in Python standard library)
+# - json (built-in Python standard library)
+# - datetime (built-in Python standard library)
+# - pathlib (built-in Python standard library)
+
+# Optional: For Flask API server (scripts/coach_api.py)
+flask>=3.0.0
+flask-cors>=4.0.0
+
+# Optional: For advanced analytics visualizations
+matplotlib>=3.8.0
+pandas>=2.0.0
+
+# Optional: For web dashboard (future enhancement)
+# react, node.js (would be separate frontend)
